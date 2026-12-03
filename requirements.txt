@@ -1,0 +1,29 @@
+# Web 框架：定义接口、处理请求和响应、生成接口文档
+fastapi==0.165.0
+
+# ASGI 服务器：接收 HTTP 请求并运行 FastAPI 应用
+uvicorn==0.54.0
+
+# 数据模型：校验接口输入、约束并序列化接口输出
+pydantic==2.14.4
+
+# ORM：用 Python 类和对象操作关系数据库
+sqlalchemy==2.1.9
+
+# MySQL 驱动：让 SQLAlchemy 能够连接 MySQL
+pymysql==1.2.4
+
+# 环境配置：从 .env 文件加载数据库配置
+python-dotenv==1.2.4
+
+# HTTP 客户端：当前供 FastAPI TestClient 发起测试请求
+httpx==0.28.1
+
+# 测试框架：发现、执行测试并报告结果
+pytest==9.2.0
+
+# 密码安全：使用 Argon2 生成密码哈希并验证密码
+pwdlib[argon2]==0.4.2
+
+# JWT：签发并验证访问令牌
+PyJWT==2.15.1
