@@ -118,3 +118,11 @@ class BudgetListResponse(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class AgentChatInput(BaseModel):
+    message: str = Field(min_length=1, max_length=1000)
+
+
+class AgentChatResponse(BaseModel):
+    reply: str

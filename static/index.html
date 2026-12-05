@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>个人账单 AI 工作台</title>
+  <style>
+    :root {
+      --bg: #f4f7f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-soft: #ecfdf5;
+      --accent: #0284c7;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #f0fdfa 0%, var(--bg) 240px);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 登录/注册视图 */
+    .auth-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      padding: 32px 28px;
+    }
+
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .auth-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .auth-subtitle {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field input:focus {
+      border-color: var(--primary);
+    }
+
+    .field-hint {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-soft);
+    }
+
+    .btn-full {
+      width: 100%;
+      margin-top: 6px;
+    }
+
+    .error-box {
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* 工作台主视图 */
+    .topbar {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .topbar-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .workspace {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .month-input {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface-soft);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-value.danger {
+      color: var(--danger);
+    }
+
+    /* 预算进度 */
+    .budget-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .budget-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+    }
+
+    .budget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .budget-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-ok {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge-warn {
+      background: #fef3c7;
+      color: var(--warning);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .budget-numbers {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.warn {
+      background: var(--warning);
+    }
+
+    .progress-fill.danger {
+      background: var(--danger);
+    }
+
+    .budget-bottom {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 账单列表 */
+    .tx-table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    td.amount-col, th.amount-col {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .cat-tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .empty-tip {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 20px 10px;
+    }
+
+    .list-footer {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
+    /* 右栏 Agent 聊天 */
+    .chat-card {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 104px);
+      min-height: 540px;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    @media (max-width: 980px) {
+      .chat-card {
+        height: 620px;
+      }
+    }
+
+    .chat-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chat-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .quick-prompts {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #fcfdfd;
+    }
+
+    .msg-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+    }
+
+    .msg-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg-row.agent {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-role {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .msg-bubble {
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.6;
+      word-break: break-word;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-row.agent .msg-bubble {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .msg-bubble p {
+      margin: 0 0 8px;
+    }
+
+    .msg-bubble p:last-child {
+      margin-bottom: 0;
+    }
+
+    .msg-bubble ul {
+      margin: 4px 0 8px 18px;
+      padding: 0;
+    }
+
+    .msg-bubble table {
+      margin: 8px 0;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .msg-bubble th, .msg-bubble td {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+    }
+
+    .chat-status {
+      padding: 6px 18px;
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-top: 1px solid #cceee4;
+    }
+
+    .chat-input-bar {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+
+    .chat-input-bar textarea {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.4;
+      max-height: 110px;
+      outline: none;
+    }
+
+    .chat-input-bar textarea:focus {
+      border-color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+  <!-- 登录 / 注册视图 -->
+  <section id="auth-view" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-badge">账</span>
+        <h1 class="auth-title">个人账单 AI 工作台</h1>
+      </div>
+      <p class="auth-subtitle">基于 FastAPI + MySQL + DeepSeek Function Calling 构建的多用户智能记账助手。</p>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button">登录</button>
+        <button id="tab-register" class="tab-btn" type="button">注册</button>
+      </div>
+
+      <div id="auth-error" class="error-box hidden"></div>
+
+      <form id="auth-form">
+        <div class="field">
+          <label for="auth-account">账号</label>
+          <input id="auth-account" type="text" autocomplete="username" placeholder="请输入账号" required />
+          <div class="field-hint">3～39 位英文字母或数字</div>
+        </div>
+        <div class="field">
+          <label for="auth-password">密码</label>
+          <input id="auth-password" type="password" autocomplete="current-password" placeholder="请输入密码" required />
+          <div class="field-hint">8～15 位英文字母或数字</div>
+        </div>
+        <button id="auth-submit" class="btn btn-primary btn-full" type="submit">登录进入工作台</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 主工作台视图 -->
+  <div id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <span class="brand-badge">账</span>
+          <h1 class="topbar-title">个人账单 AI 工作台</h1>
+        </div>
+        <div class="topbar-right">
+          <span id="user-badge" class="user-pill">当前用户</span>
+          <button id="refresh-btn" class="btn btn-ghost" type="button">刷新数据</button>
+          <button id="logout-btn" class="btn btn-ghost" type="button">退出登录</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- 左栏：实时数据看板 -->
+      <section class="column">
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">月度概览</h2>
+            <input id="month-picker" class="month-input" type="month" />
+          </div>
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-label">本月总支出</div>
+              <div id="stat-total-amount" class="stat-value">¥0.00</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">本月消费笔数</div>
+              <div id="stat-tx-count" class="stat-value">0 笔</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">超支预算分类</div>
+              <div id="stat-over-count" class="stat-value">0 个</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">本月预算执行进度</h2>
+          </div>
+          <div id="budget-list" class="budget-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">最近账单明细</h2>
+          </div>
+          <div class="tx-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>分类</th>
+                  <th>备注</th>
+                  <th class="amount-col">金额</th>
+                </tr>
+              </thead>
+              <tbody id="tx-tbody"></tbody>
+            </table>
+          </div>
+          <div id="tx-footer" class="list-footer"></div>
+        </div>
+      </section>
+
+      <!-- 右栏：AI Agent 对话面板 -->
+      <section class="card chat-card">
+        <div class="chat-header">
+          <div>
+            <h2 class="card-title">AI 账单助手</h2>
+            <div class="chat-subtitle">支持自然语言记账、查账、改删确认、预算推荐与财务复盘</div>
+          </div>
+          <button id="reset-chat-btn" class="btn btn-ghost" type="button">清空对话</button>
+        </div>
+
+        <div class="quick-prompts">
+          <button class="chip" type="button" data-prompt="记一笔今天午饭 25 元">记一笔今天午饭 25 元</button>
+          <button class="chip" type="button" data-prompt="生成本月财务复盘报告">生成本月财务复盘报告</button>
+          <button class="chip" type="button" data-prompt="推荐本月各分类预算">推荐本月各分类预算</button>
+          <button class="chip" type="button" data-prompt="查看本月消费分类统计">查看本月消费分类统计</button>
+        </div>
+
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <div id="chat-status" class="chat-status hidden">Agent 正在思考并调用工具...</div>
+
+        <div class="chat-input-bar">
+          <textarea id="chat-input" rows="2" placeholder="输入需求，例如：帮我把昨天买书 45 元记一下，或做个本月复盘（Enter 发送，Shift+Enter 换行）"></textarea>
+          <button id="send-btn" class="btn btn-primary" type="button">发送</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "bill_manager_jwt";
+    let authMode = "login";
+    let isSending = false;
+
+    const authView = document.getElementById("auth-view");
+    const appView = document.getElementById("app-view");
+    const tabLogin = document.getElementById("tab-login");
+    const tabRegister = document.getElementById("tab-register");
+    const authForm = document.getElementById("auth-form");
+    const authSubmit = document.getElementById("auth-submit");
+    const authError = document.getElementById("auth-error");
+    const authAccount = document.getElementById("auth-account");
+    const authPassword = document.getElementById("auth-password");
+
+    const userBadge = document.getElementById("user-badge");
+    const refreshBtn = document.getElementById("refresh-btn");
+    const logoutBtn = document.getElementById("logout-btn");
+    const monthPicker = document.getElementById("month-picker");
+    const statTotalAmount = document.getElementById("stat-total-amount");
+    const statTxCount = document.getElementById("stat-tx-count");
+    const statOverCount = document.getElementById("stat-over-count");
+    const budgetList = document.getElementById("budget-list");
+    const txTbody = document.getElementById("tx-tbody");
+    const txFooter = document.getElementById("tx-footer");
+
+    const chatMessages = document.getElementById("chat-messages");
+    const chatStatus = document.getElementById("chat-status");
+    const chatInput = document.getElementById("chat-input");
+    const sendBtn = document.getElementById("send-btn");
+    const resetChatBtn = document.getElementById("reset-chat-btn");
+
+    function getCurrentMonthText() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      return `${year}-${month}`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function renderInlineMarkdown(escapedLine) {
+      return escapedLine.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function renderSafeMarkdown(rawText) {
+      const lines = String(rawText || "").split(/\r?\n/);
+      const htmlParts = [];
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i].trim();
+
+        if (!line) {
+          i += 1;
+          continue;
+        }
+
+        // 简单 Markdown 表格
+        if (
+          line.startsWith("|") &&
+          i + 1 < lines.length &&
+          lines[i + 1].trim().startsWith("|") &&
+          lines[i + 1].includes("---")
+        ) {
+          const headerCells = line
+            .split("|")
+            .slice(1, -1)
+            .map((cell) => `<th>${renderInlineMarkdown(escapeHtml(cell.trim()))}</th>`)
+            .join("");
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) {
+            const cells = lines[i]
+              .trim()
+              .split("|")
+              .slice(1, -1)
+              .map((cell) => `<td>${renderInlineMarkdown(escapeHtml(cell.trim()))}</td>`)
+              .join("");
+            bodyRows.push(`<tr>${cells}</tr>`);
+            i += 1;
+          }
+          htmlParts.push(`<table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows.join("")}</tbody></table>`);
+          continue;
+        }
+
+        // 无序列表
+        if (line.startsWith("- ") || line.startsWith("* ")) {
+          const listItems = [];
+          while (i < lines.length) {
+            const cur = lines[i].trim();
+            if (cur.startsWith("- ") || cur.startsWith("* ")) {
+              listItems.push(`<li>${renderInlineMarkdown(escapeHtml(cur.slice(2)))}</li>`);
+              i += 1;
+            } else {
+              break;
+            }
+          }
+          htmlParts.push(`<ul>${listItems.join("")}</ul>`);
+          continue;
+        }
+
+        // 标题行转加粗段落
+        const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
+        if (headingMatch) {
+          htmlParts.push(`<p><strong>${renderInlineMarkdown(escapeHtml(headingMatch[1]))}</strong></p>`);
+          i += 1;
+          continue;
+        }
+
+        htmlParts.push(`<p>${renderInlineMarkdown(escapeHtml(line))}</p>`);
+        i += 1;
+      }
+
+      return htmlParts.join("") || "<p></p>";
+    }
+
+    function appendChatMessage(role, text) {
+      const row = document.createElement("div");
+      row.className = `msg-row ${role}`;
+
+      const roleLabel = document.createElement("div");
+      roleLabel.className = "msg-role";
+      roleLabel.textContent = role === "user" ? "我" : "AI 账单助手";
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg-bubble";
+      if (role === "user") {
+        bubble.textContent = text;
+      } else {
+        bubble.innerHTML = renderSafeMarkdown(text);
+      }
+
+      row.appendChild(roleLabel);
+      row.appendChild(bubble);
+      chatMessages.appendChild(row);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function showAuthError(message) {
+      authError.textContent = message;
+      authError.classList.remove("hidden");
+    }
+
+    function clearAuthError() {
+      authError.textContent = "";
+      authError.classList.add("hidden");
+    }
+
+    function extractApiError(data, fallbackText) {
+      if (!data) return fallbackText;
+      if (typeof data.detail === "string") return data.detail;
+      if (Array.isArray(data.detail) && data.detail.length > 0) {
+        return data.detail.map((item) => item.msg || JSON.stringify(item)).join("；");
+      }
+      return fallbackText;
+    }
+
+    function switchToAuth(noticeText) {
+      localStorage.removeItem(TOKEN_KEY);
+      appView.classList.add("hidden");
+      authView.classList.remove("hidden");
+      if (noticeText) {
+        showAuthError(noticeText);
+      }
+    }
+
+    async function apiFetch(url, options = {}) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const headers = Object.assign({}, options.headers || {});
+      if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+      }
+      const response = await fetch(url, Object.assign({}, options, { headers }));
+      if (response.status === 401 && token) {
+        switchToAuth("登录状态已过期，请重新登录。");
+        throw new Error("UNAUTHORIZED");
+      }
+      return response;
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      clearAuthError();
+      if (mode === "login") {
+        tabLogin.classList.add("active");
+        tabRegister.classList.remove("active");
+        authSubmit.textContent = "登录进入工作台";
+      } else {
+        tabRegister.classList.add("active");
+        tabLogin.classList.remove("active");
+        authSubmit.textContent = "注册并登录";
+      }
+    }
+
+    tabLogin.addEventListener("click", () => setAuthMode("login"));
+    tabRegister.addEventListener("click", () => setAuthMode("register"));
+
+    authForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      clearAuthError();
+      const account = authAccount.value.trim();
+      const password = authPassword.value.trim();
+      const endpoint = authMode === "login" ? "/auth/login" : "/auth/register";
+
+      authSubmit.disabled = true;
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ account, password }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          showAuthError(extractApiError(data, "操作失败，请检查账号和密码格式。"));
+          return;
+        }
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        authPassword.value = "";
+        await enterApp();
+      } catch (err) {
+        showAuthError("无法连接后端服务，请确认 Uvicorn 已启动。");
+      } finally {
+        authSubmit.disabled = false;
+      }
+    });
+
+    async function loadUserProfile() {
+      const response = await apiFetch("/auth/me");
+      if (!response.ok) return;
+      const user = await response.json();
+      const label = user.display_name ? `${user.display_name}（${user.account}）` : user.account;
+      userBadge.textContent = label;
+    }
+
+    async function loadDashboard() {
+      const month = monthPicker.value || getCurrentMonthText();
+      monthPicker.value = month;
+
+      const [monthRes, budgetsRes, txRes] = await Promise.all([
+        apiFetch(`/transactions/stats/by-month?start_month=${encodeURIComponent(month)}&end_month=${encodeURIComponent(month)}`),
+        apiFetch(`/budgets?month=${encodeURIComponent(month)}&page=1&page_size=20`),
+        apiFetch(`/transactions?page=1&page_size=10`),
+      ]);
+
+      if (monthRes.ok) {
+        const monthData = await monthRes.json();
+        const currentItem = (monthData.items || [])[0];
+        if (currentItem) {
+          statTotalAmount.textContent = `¥${Number(currentItem.total_amount).toFixed(2)}`;
+          statTxCount.textContent = `${currentItem.transaction_count} 笔`;
+        } else {
+          statTotalAmount.textContent = "¥0.00";
+          statTxCount.textContent = "0 笔";
+        }
+      }
+
+      if (budgetsRes.ok) {
+        const budgetData = await budgetsRes.json();
+        const items = budgetData.items || [];
+        let overCount = 0;
+        budgetList.innerHTML = "";
+
+        if (items.length === 0) {
+          budgetList.innerHTML = `<div class="empty-tip">${month} 暂未设置预算，可以在右侧对 AI 说“推荐本月各分类预算”。</div>`;
+        } else {
+          items.forEach((item) => {
+            if (item.is_over_budget) overCount += 1;
+            const ratePercent = Math.round(Number(item.usage_rate) * 1000) / 10;
+            const barWidth = Math.min(ratePercent, 100);
+
+            let stateClass = "";
+            let badgeClass = "badge-ok";
+            let badgeText = "正常";
+            if (item.is_over_budget) {
+              stateClass = "danger";
+              badgeClass = "badge-danger";
+              badgeText = "已超支";
+            } else if (ratePercent >= 80) {
+              stateClass = "warn";
+              badgeClass = "badge-warn";
+              badgeText = "接近上限";
+            }
+
+            const el = document.createElement("div");
+            el.className = "budget-item";
+            el.innerHTML = `
+              <div class="budget-top">
+                <div class="budget-name">
+                  <span>${escapeHtml(item.category)}</span>
+                  <span class="badge ${badgeClass}">${badgeText}</span>
+                </div>
+                <div class="budget-numbers">已花 ¥${escapeHtml(item.spent_amount)} / 预算 ¥${escapeHtml(item.budget_amount)}</div>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill ${stateClass}" style="width: ${barWidth}%"></div>
+              </div>
+              <div class="budget-bottom">
+                <span>使用率 ${ratePercent.toFixed(1)}%</span>
+                <span>剩余 ¥${escapeHtml(item.remaining_amount)}</span>
+              </div>
+            `;
+            budgetList.appendChild(el);
+          });
+        }
+
+        statOverCount.textContent = `${overCount} 个`;
+        if (overCount > 0) {
+          statOverCount.classList.add("danger");
+        } else {
+          statOverCount.classList.remove("danger");
+        }
+      }
+
+      if (txRes.ok) {
+        const txData = await txRes.json();
+        const rows = txData.items || [];
+        txTbody.innerHTML = "";
+        if (rows.length === 0) {
+          txTbody.innerHTML = `<tr><td colspan="4" class="empty-tip">暂无账单记录，在右侧对我说一句“今天午饭花了 25 元”试试！</td></tr>`;
+          txFooter.textContent = "";
+        } else {
+          rows.forEach((tx) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+              <td>${escapeHtml(tx.occurred_on)}</td>
+              <td><span class="cat-tag">${escapeHtml(tx.category)}</span></td>
+              <td>${escapeHtml(tx.note || "-")}</td>
+              <td class="amount-col">¥${escapeHtml(tx.amount)}</td>
+            `;
+            txTbody.appendChild(tr);
+          });
+          if (txData.total > rows.length) {
+            txFooter.textContent = `当前展示前 ${rows.length} 条，共 ${txData.total} 条记录`;
+          } else {
+            txFooter.textContent = `共 ${txData.total} 条记录`;
+          }
+        }
+      }
+    }
+
+    function resetChatDisplay() {
+      chatMessages.innerHTML = "";
+      appendChatMessage(
+        "agent",
+        "你好！我是你的个人账单 AI 助手。你可以让我**记一笔消费**、**查账单与预算**、**修改或删除记录**，也可以点击上方快捷按钮生成**财务复盘报告**。"
+      );
+    }
+
+    async function sendChatMessage(rawText) {
+      const text = rawText.trim();
+      if (!text || isSending) return;
+
+      isSending = true;
+      sendBtn.disabled = true;
+      chatStatus.classList.remove("hidden");
+      appendChatMessage("user", text);
+      chatInput.value = "";
+
+      try {
+        const response = await apiFetch("/agent/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          appendChatMessage("agent", `请求出错（${response.status}）：${extractApiError(data, "请稍后重试。")}`);
+          return;
+        }
+        appendChatMessage("agent", data.reply || "（助手未返回内容）");
+        await loadDashboard();
+      } catch (err) {
+        if (err.message !== "UNAUTHORIZED") {
+          appendChatMessage("agent", "调用失败，请确认后端和网络配置正常。");
+        }
+      } finally {
+        isSending = false;
+        sendBtn.disabled = false;
+        chatStatus.classList.add("hidden");
+        chatInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", () => sendChatMessage(chatInput.value));
+
+    chatInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendChatMessage(chatInput.value);
+      }
+    });
+
+    document.querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const prompt = btn.getAttribute("data-prompt");
+        if (prompt) sendChatMessage(prompt);
+      });
+    });
+
+    resetChatBtn.addEventListener("click", async () => {
+      if (isSending) return;
+      try {
+        await apiFetch("/agent/reset", { method: "POST" });
+        resetChatDisplay();
+      } catch (err) {
+        // 401 已在 apiFetch 中处理
+      }
+    });
+
+    monthPicker.addEventListener("change", () => {
+      loadDashboard().catch(() => {});
+    });
+
+    refreshBtn.addEventListener("click", () => {
+      loadDashboard().catch(() => {});
+    });
+
+    logoutBtn.addEventListener("click", () => {
+      switchToAuth("");
+    });
+
+    async function enterApp() {
+      authView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      monthPicker.value = getCurrentMonthText();
+      resetChatDisplay();
+      await Promise.all([loadUserProfile(), loadDashboard()]);
+    }
+
+    (async function init() {
+      const token = localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        switchToAuth("");
+        return;
+      }
+      try {
+        await enterApp();
+      } catch (err) {
+        if (err.message !== "UNAUTHORIZED") {
+          switchToAuth("登录状态失效，请重新登录。");
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
