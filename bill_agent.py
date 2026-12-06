@@ -6,6 +6,8 @@ import httpx
 from dotenv import load_dotenv
 from openai import DefaultHttpxClient, OpenAI
 
+from rag_helper import search_finance_knowledge
+
 load_dotenv()
 
 BACKEND_URL = "http://127.0.0.1:8001"
@@ -261,6 +263,27 @@ TOOLS = [
                     },
                 },
                 "required": ["budget_id"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "search_finance_knowledge",
+            "description": "检索本地个人记账分类规范、50/30/20 预算分配原则、超支排查与月度财务复盘知识库。在不确定消费分类（如奶茶、爆米花、网课、技术书等）或需要理财、预算分配与超支建议时调用。",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "query": {
+                        "type": "string",
+                        "description": "检索关键词或问题，例如 '奶茶 爆米花 分类'、'50/30/20 预算分配'、'超支排查'",
+                    },
+                    "top_k": {
+                        "type": "integer",
+                        "description": "返回最相关的知识片段数量，默认为 3",
+                    },
+                },
+                "required": ["query"],
             },
         },
     },
@@ -589,6 +612,7 @@ def create_initial_messages() -> list:
                 "用户想删除预算时，必须先调用 list_budgets 找到原记录，只向用户复述月份、分类、金额（不要把数据库 id 暴露给用户），征得用户明确确认后，再调用 delete_budget 执行删除。"
                 "用户请求推荐预算或询问预算怎么定合理时，请先调用 get_month_stats、get_category_stats 和 list_budgets 了解历史消费与现有预算，按分类给出合理的预算建议金额并说明理由，只有在征得用户明确同意后，才调用 create_budget 或 update_budget 写入。"
                 "用户请求生成今日或本月财务复盘报告时，请综合调用 list_transactions、get_category_stats 和 list_budgets，按以下结构输出简洁清晰的报告：1）消费概览与分类排行；2）预算执行进度与超支预警；3）1～2 条具体的消费改进建议。"
+                "当遇到不确定消费该归入哪个分类（例如奶茶、甜品、爆米花、网课、技术书、数码配件等），或用户询问分类规范、预算分配原则、超支排查与理财建议时，请先调用 search_finance_knowledge 检索本地知识库，并严格按照知识库规则记账或回复。"
                 "所有金额和记录必须以工具返回为准，再用简洁的中文回复结果。"
             ),
         }
@@ -641,6 +665,8 @@ def ask_agent(token: str, messages: list, user_text: str) -> str:
                 result = update_budget(token=token, **arguments)
             elif tool_call.function.name == "delete_budget":
                 result = delete_budget(token=token, **arguments)
+            elif tool_call.function.name == "search_finance_knowledge":
+                result = search_finance_knowledge(**arguments)
             else:
                 result = {
                     "error": True,

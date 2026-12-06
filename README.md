@@ -20,7 +20,10 @@
 ```text
 bill-manager/
 ├── main.py                  # FastAPI 应用入口、路由挂载、Web 工作台入口与健康检查
-├── bill_agent.py            # 单文件 AI Agent（10 个业务工具 + Agent Loop + 多轮对话记忆 + CLI）
+├── bill_agent.py            # 单文件 AI Agent（11 个工具：10 个业务工具 + 1 个轻量 RAG 检索 + 多轮记忆 + CLI）
+├── rag_helper.py            # 纯 Python 轻量 RAG 检索（按标题切片 + 中文 2-gram + IDF 权重打分）
+├── knowledge/
+│   └── finance_guide.md     # 个人记账分类规范、50/30/20 预算原则与复盘知识库
 ├── database.py              # 数据库连接配置、Engine、SessionLocal 与 Base
 ├── models.py                # ORM 数据模型（User、Transaction、Budget）
 ├── schemas.py               # Pydantic 输入输出校验与响应模型
@@ -32,7 +35,7 @@ bill-manager/
 │   ├── budgets.py           # 预算 CRUD、支出汇总与超支计算
 │   └── agent.py             # AI Agent 对话接口（POST /agent/chat、POST /agent/reset）
 ├── static/
-│   └── index.html           # 现代双栏 Web 工作台（登录注册 + 实时看板 + AI 对话）
+│   └── index.html           # 现代双栏 Web 工作台（登录注册 + 实时看板/分类占比/账单分页 + AI 对话）
 ├── scripts/
 │   ├── check_connection.py  # 检查 MySQL 连接
 │   ├── create_tables.py     # 初始化数据表
@@ -84,7 +87,8 @@ bill-manager/
 ## AI Agent 核心能力与架构设计
 
 - **HTTP + JWT 服务解耦**：Agent 不直接访问 MySQL，而是通过 `httpx` 携带当前用户 JWT 调用 FastAPI 业务接口，完整复用后端参数校验、状态码规范与多用户数据隔离。
-- **10 个业务工具全接入**：覆盖账单增删改查、分类统计、按月统计、预算增删改查全部核心能力。
+- **11 个工具全接入（10 个业务工具 + 1 个 RAG 知识库工具）**：覆盖账单增删改查、分类统计、按月统计、预算增删改查，以及本地理财与记账规范知识库检索。
+- **轻量级 Agentic RAG（纯 Python 零依赖）**：按 Markdown 二级标题切片，结合英文/数字词提取与中文 2-gram、IDF 稀有词权重与标题双倍加权检索本地理财与分类规范知识库，实现知识库规则与 MySQL 真实账单的联动推理。
 - **原生 Function Calling + Agent Loop**：在 `for _ in range(5):` 循环中支持单轮并发点用与多轮先后接力，同时通过最大轮数上限防止无限调用死循环。
 - **按用户隔离的多轮对话记忆**：`routers/agent.py` 使用 `user_sessions` 按 `current_user.id` 维护各自独立的对话上下文，互不串台。
 - **高风险操作人工二次确认（Human-in-the-Loop）**：修改或删除账单/预算前，Agent 先查询原记录并向用户复述业务字段（不暴露数据库自增 `id`），征得明确同意后再执行写入。

@@ -191,6 +191,17 @@
       background: var(--surface-soft);
     }
 
+    .btn-ghost:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
     .btn-full {
       width: 100%;
       margin-top: 6px;
@@ -263,7 +274,7 @@
       display: grid;
       grid-template-columns: 1.05fr 1fr;
       gap: 20px;
-      align-items: start;
+      align-items: stretch;
     }
 
     @media (max-width: 980px) {
@@ -478,18 +489,122 @@
       padding: 20px 10px;
     }
 
-    .list-footer {
-      margin-top: 10px;
+    .tx-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pagination-bar {
+      margin-top: auto;
+      padding-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pagination-info {
       font-size: 12px;
       color: var(--text-muted);
-      text-align: right;
+    }
+
+    .pagination-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 分类消费占比 */
+    .cat-stats-card {
+      flex: 1 1 0;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .cat-stats-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cat-stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .cat-stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .cat-stat-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .cat-stat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .cat-stat-count {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-muted);
+    }
+
+    .cat-stat-right {
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .cat-stat-pct {
+      margin-left: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .cat-bar-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .cat-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
     }
 
     /* 右栏 Agent 聊天 */
     .chat-card {
       display: flex;
       flex-direction: column;
-      height: calc(100vh - 104px);
+      height:800px;
       min-height: 540px;
       padding: 0;
       overflow: hidden;
@@ -497,7 +612,13 @@
 
     @media (max-width: 980px) {
       .chat-card {
-        height: 620px;
+        flex: none;
+        height: 540px;
+      }
+
+      .cat-stats-card {
+        flex: none;
+        max-height: 360px;
       }
     }
 
@@ -735,9 +856,9 @@
           <div id="budget-list" class="budget-list"></div>
         </div>
 
-        <div class="card">
+        <div class="card tx-card">
           <div class="card-header">
-            <h2 class="card-title">最近账单明细</h2>
+            <h2 class="card-title">账单明细</h2>
           </div>
           <div class="tx-table-wrap">
             <table>
@@ -752,34 +873,50 @@
               <tbody id="tx-tbody"></tbody>
             </table>
           </div>
-          <div id="tx-footer" class="list-footer"></div>
+          <div class="pagination-bar">
+            <span id="tx-footer" class="pagination-info"></span>
+            <div class="pagination-actions">
+              <button id="tx-prev-btn" class="btn btn-ghost btn-sm" type="button" disabled>上一页</button>
+              <button id="tx-next-btn" class="btn btn-ghost btn-sm" type="button" disabled>下一页</button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- 右栏：AI Agent 对话面板 -->
-      <section class="card chat-card">
-        <div class="chat-header">
-          <div>
-            <h2 class="card-title">AI 账单助手</h2>
-            <div class="chat-subtitle">支持自然语言记账、查账、改删确认、预算推荐与财务复盘</div>
+      <!-- 右栏：AI Agent 对话面板 + 分类占比 -->
+      <section class="column">
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div>
+              <h2 class="card-title">AI 账单助手</h2>
+              <div class="chat-subtitle">支持自然语言记账、查账、改删确认、预算推荐与财务复盘</div>
+            </div>
+            <button id="reset-chat-btn" class="btn btn-ghost" type="button">清空对话</button>
           </div>
-          <button id="reset-chat-btn" class="btn btn-ghost" type="button">清空对话</button>
+
+          <div class="quick-prompts">
+            <button class="chip" type="button" data-prompt="记一笔今天午饭 25 元">记一笔今天午饭 25 元</button>
+            <button class="chip" type="button" data-prompt="生成本月财务复盘报告">生成本月财务复盘报告</button>
+            <button class="chip" type="button" data-prompt="推荐本月各分类预算">推荐本月各分类预算</button>
+            <button class="chip" type="button" data-prompt="查看本月消费分类统计">查看本月消费分类统计</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages"></div>
+
+          <div id="chat-status" class="chat-status hidden">Agent 正在思考并调用工具...</div>
+
+          <div class="chat-input-bar">
+            <textarea id="chat-input" rows="2" placeholder="输入需求，例如：帮我把昨天买书 45 元记一下，或做个本月复盘（Enter 发送，Shift+Enter 换行）"></textarea>
+            <button id="send-btn" class="btn btn-primary" type="button">发送</button>
+          </div>
         </div>
 
-        <div class="quick-prompts">
-          <button class="chip" type="button" data-prompt="记一笔今天午饭 25 元">记一笔今天午饭 25 元</button>
-          <button class="chip" type="button" data-prompt="生成本月财务复盘报告">生成本月财务复盘报告</button>
-          <button class="chip" type="button" data-prompt="推荐本月各分类预算">推荐本月各分类预算</button>
-          <button class="chip" type="button" data-prompt="查看本月消费分类统计">查看本月消费分类统计</button>
-        </div>
-
-        <div id="chat-messages" class="chat-messages"></div>
-
-        <div id="chat-status" class="chat-status hidden">Agent 正在思考并调用工具...</div>
-
-        <div class="chat-input-bar">
-          <textarea id="chat-input" rows="2" placeholder="输入需求，例如：帮我把昨天买书 45 元记一下，或做个本月复盘（Enter 发送，Shift+Enter 换行）"></textarea>
-          <button id="send-btn" class="btn btn-primary" type="button">发送</button>
+        <div class="card cat-stats-card">
+          <div class="card-header">
+            <h2 class="card-title">本月分类消费占比</h2>
+            <span id="cat-stats-meta" class="card-meta"></span>
+          </div>
+          <div id="cat-stats-list" class="cat-stats-list"></div>
         </div>
       </section>
     </main>
@@ -787,8 +924,12 @@
 
   <script>
     const TOKEN_KEY = "bill_manager_jwt";
+    const TX_PAGE_SIZE = 10;
+    const CAT_COLORS = ["#0f766e", "#0284c7", "#d97706", "#7c3aed", "#db2777", "#475569"];
     let authMode = "login";
     let isSending = false;
+    let txPage = 1;
+    let txTotalPages = 1;
 
     const authView = document.getElementById("auth-view");
     const appView = document.getElementById("app-view");
@@ -810,6 +951,10 @@
     const budgetList = document.getElementById("budget-list");
     const txTbody = document.getElementById("tx-tbody");
     const txFooter = document.getElementById("tx-footer");
+    const txPrevBtn = document.getElementById("tx-prev-btn");
+    const txNextBtn = document.getElementById("tx-next-btn");
+    const catStatsMeta = document.getElementById("cat-stats-meta");
+    const catStatsList = document.getElementById("cat-stats-list");
 
     const chatMessages = document.getElementById("chat-messages");
     const chatStatus = document.getElementById("chat-status");
@@ -822,6 +967,17 @@
       const year = now.getFullYear();
       const month = String(now.getMonth() + 1).padStart(2, "0");
       return `${year}-${month}`;
+    }
+
+    function getMonthDateRange(monthText) {
+      const [yearStr, monthStr] = monthText.split("-");
+      const year = Number(yearStr);
+      const monthNum = Number(monthStr);
+      const lastDay = String(new Date(year, monthNum, 0).getDate()).padStart(2, "0");
+      return {
+        startDate: `${monthText}-01`,
+        endDate: `${monthText}-${lastDay}`,
+      };
     }
 
     function escapeHtml(text) {
@@ -1027,14 +1183,91 @@
       userBadge.textContent = label;
     }
 
+    async function loadTransactions() {
+      const txRes = await apiFetch(`/transactions?page=${txPage}&page_size=${TX_PAGE_SIZE}`);
+      if (!txRes.ok) return;
+
+      const txData = await txRes.json();
+      const total = Number(txData.total || 0);
+      txTotalPages = Math.max(1, Math.ceil(total / TX_PAGE_SIZE));
+
+      if (txPage > txTotalPages) {
+        txPage = txTotalPages;
+        return loadTransactions();
+      }
+
+      const rows = txData.items || [];
+      txTbody.innerHTML = "";
+      if (rows.length === 0) {
+        txTbody.innerHTML = `<tr><td colspan="4" class="empty-tip">暂无账单记录，在右侧对我说一句“今天午饭花了 25 元”试试！</td></tr>`;
+        txFooter.textContent = "暂无记录";
+      } else {
+        rows.forEach((tx) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${escapeHtml(tx.occurred_on)}</td>
+            <td><span class="cat-tag">${escapeHtml(tx.category)}</span></td>
+            <td>${escapeHtml(tx.note || "-")}</td>
+            <td class="amount-col">¥${escapeHtml(tx.amount)}</td>
+          `;
+          txTbody.appendChild(tr);
+        });
+        txFooter.textContent = `第 ${txPage} / ${txTotalPages} 页 · 共 ${total} 条记录`;
+      }
+
+      txPrevBtn.disabled = txPage <= 1;
+      txNextBtn.disabled = txPage >= txTotalPages;
+    }
+
+    function renderCategoryStats(month, items) {
+      const sorted = [...(items || [])].sort(
+        (a, b) => Number(b.total_amount) - Number(a.total_amount)
+      );
+      const grandTotal = sorted.reduce((sum, item) => sum + Number(item.total_amount), 0);
+      catStatsMeta.textContent = grandTotal > 0 ? `${month} · 合计 ¥${grandTotal.toFixed(2)}` : month;
+      catStatsList.innerHTML = "";
+
+      if (sorted.length === 0) {
+        catStatsList.innerHTML = `<div class="empty-tip">${escapeHtml(month)} 暂无消费分类数据。</div>`;
+        return;
+      }
+
+      sorted.forEach((item, index) => {
+        const amount = Number(item.total_amount);
+        const pct = grandTotal > 0 ? (amount / grandTotal) * 100 : 0;
+        const color = CAT_COLORS[index % CAT_COLORS.length];
+
+        const el = document.createElement("div");
+        el.className = "cat-stat-item";
+        el.innerHTML = `
+          <div class="cat-stat-top">
+            <div class="cat-stat-left">
+              <span class="cat-stat-dot" style="background: ${color}"></span>
+              <span>${escapeHtml(item.category)}</span>
+              <span class="cat-stat-count">${escapeHtml(item.transaction_count)} 笔</span>
+            </div>
+            <div class="cat-stat-right">
+              ¥${amount.toFixed(2)}<span class="cat-stat-pct">${pct.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="cat-bar-track">
+            <div class="cat-bar-fill" style="width: ${pct.toFixed(1)}%; background: ${color}"></div>
+          </div>
+        `;
+        catStatsList.appendChild(el);
+      });
+    }
+
     async function loadDashboard() {
       const month = monthPicker.value || getCurrentMonthText();
       monthPicker.value = month;
+      const { startDate, endDate } = getMonthDateRange(month);
 
-      const [monthRes, budgetsRes, txRes] = await Promise.all([
+      const [monthRes, budgetsRes, catRes] = await Promise.all([
         apiFetch(`/transactions/stats/by-month?start_month=${encodeURIComponent(month)}&end_month=${encodeURIComponent(month)}`),
         apiFetch(`/budgets?month=${encodeURIComponent(month)}&page=1&page_size=20`),
-        apiFetch(`/transactions?page=1&page_size=10`),
+        apiFetch(`/transactions/stats/by-category?start_date=${encodeURIComponent(startDate)}&end_date=${encodeURIComponent(endDate)}`),
+        loadTransactions(),
       ]);
 
       if (monthRes.ok) {
@@ -1076,6 +1309,11 @@
               badgeText = "接近上限";
             }
 
+            const remainingNum = Number(item.remaining_amount);
+            const remainingHtml = remainingNum < 0
+              ? `<span style="color: var(--danger); font-weight: 600;">超出 ¥${Math.abs(remainingNum).toFixed(2)}</span>`
+              : `<span>剩余 ¥${escapeHtml(item.remaining_amount)}</span>`;
+
             const el = document.createElement("div");
             el.className = "budget-item";
             el.innerHTML = `
@@ -1091,7 +1329,7 @@
               </div>
               <div class="budget-bottom">
                 <span>使用率 ${ratePercent.toFixed(1)}%</span>
-                <span>剩余 ¥${escapeHtml(item.remaining_amount)}</span>
+                ${remainingHtml}
               </div>
             `;
             budgetList.appendChild(el);
@@ -1106,30 +1344,9 @@
         }
       }
 
-      if (txRes.ok) {
-        const txData = await txRes.json();
-        const rows = txData.items || [];
-        txTbody.innerHTML = "";
-        if (rows.length === 0) {
-          txTbody.innerHTML = `<tr><td colspan="4" class="empty-tip">暂无账单记录，在右侧对我说一句“今天午饭花了 25 元”试试！</td></tr>`;
-          txFooter.textContent = "";
-        } else {
-          rows.forEach((tx) => {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-              <td>${escapeHtml(tx.occurred_on)}</td>
-              <td><span class="cat-tag">${escapeHtml(tx.category)}</span></td>
-              <td>${escapeHtml(tx.note || "-")}</td>
-              <td class="amount-col">¥${escapeHtml(tx.amount)}</td>
-            `;
-            txTbody.appendChild(tr);
-          });
-          if (txData.total > rows.length) {
-            txFooter.textContent = `当前展示前 ${rows.length} 条，共 ${txData.total} 条记录`;
-          } else {
-            txFooter.textContent = `共 ${txData.total} 条记录`;
-          }
-        }
+      if (catRes.ok) {
+        const catData = await catRes.json();
+        renderCategoryStats(month, catData.items || []);
       }
     }
 
@@ -1202,6 +1419,20 @@
       }
     });
 
+    txPrevBtn.addEventListener("click", () => {
+      if (txPage > 1) {
+        txPage -= 1;
+        loadTransactions().catch(() => {});
+      }
+    });
+
+    txNextBtn.addEventListener("click", () => {
+      if (txPage < txTotalPages) {
+        txPage += 1;
+        loadTransactions().catch(() => {});
+      }
+    });
+
     monthPicker.addEventListener("change", () => {
       loadDashboard().catch(() => {});
     });
@@ -1217,6 +1448,7 @@
     async function enterApp() {
       authView.classList.add("hidden");
       appView.classList.remove("hidden");
+      txPage = 1;
       monthPicker.value = getCurrentMonthText();
       resetChatDisplay();
       await Promise.all([loadUserProfile(), loadDashboard()]);
