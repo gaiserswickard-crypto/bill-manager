@@ -316,18 +316,52 @@ def register(account: str, password: str) -> str:
     return response.json()["access_token"]
 
 
-def create_transaction(
-    token: str,
-    amount: float,
-    category: str,
-    occurred_on: str,
-    note: str = "",
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.post(
-            f"{BACKEND_URL}/transactions",
-            headers={"Authorization": f"Bearer {token}"},
-            json={
+class BillAPIClient:
+    def __init__(self, token: str, base_url: str = BACKEND_URL):
+        self.token = token
+        self.base_url = base_url
+        self.headers = {"Authorization": f"Bearer {token}"}
+
+    def _request(
+        self,
+        method: str,
+        path: str,
+        expected_status: int,
+        params: dict | None = None,
+        json_body: dict | None = None,
+    ) -> dict:
+        with httpx.Client(trust_env=False, timeout=10.0) as client:
+            response = client.request(
+                method=method,
+                url=f"{self.base_url}{path}",
+                headers=self.headers,
+                params=params,
+                json=json_body,
+            )
+
+        if response.status_code == expected_status:
+            if expected_status == 204:
+                return {"deleted": True}
+            return response.json()
+
+        return {
+            "error": True,
+            "status_code": response.status_code,
+            "detail": response.text,
+        }
+
+    def create_transaction(
+        self,
+        amount: float,
+        category: str,
+        occurred_on: str,
+        note: str = "",
+    ) -> dict:
+        return self._request(
+            "POST",
+            "/transactions",
+            expected_status=201,
+            json_body={
                 "amount": amount,
                 "category": category,
                 "occurred_on": occurred_on,
@@ -335,65 +369,45 @@ def create_transaction(
             },
         )
 
-    if response.status_code == 201:
-        return response.json()
+    def list_transactions(
+        self,
+        category: str | None = None,
+        start_date: str | None = None,
+        end_date: str | None = None,
+        page: int = 1,
+        page_size: int = 10,
+    ) -> dict:
+        params: dict[str, str | int] = {
+            "page": page,
+            "page_size": page_size,
+        }
+        if category is not None:
+            params["category"] = category
+        if start_date is not None:
+            params["start_date"] = start_date
+        if end_date is not None:
+            params["end_date"] = end_date
 
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def list_transactions(
-    token: str,
-    category: str | None = None,
-    start_date: str | None = None,
-    end_date: str | None = None,
-    page: int = 1,
-    page_size: int = 10,
-) -> dict:
-    params: dict[str, str | int] = {
-        "page": page,
-        "page_size": page_size,
-    }
-    if category is not None:
-        params["category"] = category
-    if start_date is not None:
-        params["start_date"] = start_date
-    if end_date is not None:
-        params["end_date"] = end_date
-
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.get(
-            f"{BACKEND_URL}/transactions",
-            headers={"Authorization": f"Bearer {token}"},
+        return self._request(
+            "GET",
+            "/transactions",
+            expected_status=200,
             params=params,
         )
 
-    if response.status_code == 200:
-        return response.json()
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def update_transaction(
-    token: str,
-    transaction_id: int,
-    amount: float,
-    category: str,
-    occurred_on: str,
-    note: str = "",
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.put(
-            f"{BACKEND_URL}/transactions/{transaction_id}",
-            headers={"Authorization": f"Bearer {token}"},
-            json={
+    def update_transaction(
+        self,
+        transaction_id: int,
+        amount: float,
+        category: str,
+        occurred_on: str,
+        note: str = "",
+    ) -> dict:
+        return self._request(
+            "PUT",
+            f"/transactions/{transaction_id}",
+            expected_status=200,
+            json_body={
                 "amount": amount,
                 "category": category,
                 "occurred_on": occurred_on,
@@ -401,195 +415,110 @@ def update_transaction(
             },
         )
 
-    if response.status_code == 200:
-        return response.json()
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def delete_transaction(
-    token: str,
-    transaction_id: int,
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.delete(
-            f"{BACKEND_URL}/transactions/{transaction_id}",
-            headers={"Authorization": f"Bearer {token}"},
+    def delete_transaction(self, transaction_id: int) -> dict:
+        return self._request(
+            "DELETE",
+            f"/transactions/{transaction_id}",
+            expected_status=204,
         )
 
-    if response.status_code == 204:
-        return {"deleted": True}
+    def get_category_stats(
+        self,
+        start_date: str | None = None,
+        end_date: str | None = None,
+    ) -> dict:
+        params: dict[str, str | int] = {}
+        if start_date is not None:
+            params["start_date"] = start_date
+        if end_date is not None:
+            params["end_date"] = end_date
 
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def get_category_stats(
-    token: str,
-    start_date: str | None = None,
-    end_date: str | None = None,
-) -> dict:
-    params: dict[str, str | int] = {}
-    if start_date is not None:
-        params["start_date"] = start_date
-    if end_date is not None:
-        params["end_date"] = end_date
-
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.get(
-            f"{BACKEND_URL}/transactions/stats/by-category",
-            headers={"Authorization": f"Bearer {token}"},
+        return self._request(
+            "GET",
+            "/transactions/stats/by-category",
+            expected_status=200,
             params=params,
         )
 
-    if response.status_code == 200:
-        return response.json()
+    def get_month_stats(
+        self,
+        start_month: str | None = None,
+        end_month: str | None = None,
+    ) -> dict:
+        params: dict[str, str] = {}
+        if start_month is not None:
+            params["start_month"] = start_month
+        if end_month is not None:
+            params["end_month"] = end_month
 
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def get_month_stats(
-    token: str,
-    start_month: str | None = None,
-    end_month: str | None = None,
-) -> dict:
-    params: dict[str, str] = {}
-    if start_month is not None:
-        params["start_month"] = start_month
-    if end_month is not None:
-        params["end_month"] = end_month
-
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.get(
-            f"{BACKEND_URL}/transactions/stats/by-month",
-            headers={"Authorization": f"Bearer {token}"},
+        return self._request(
+            "GET",
+            "/transactions/stats/by-month",
+            expected_status=200,
             params=params,
         )
 
-    if response.status_code == 200:
-        return response.json()
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def create_budget(
-    token: str,
-    amount: float,
-    category: str,
-    month: str,
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.post(
-            f"{BACKEND_URL}/budgets",
-            headers={"Authorization": f"Bearer {token}"},
-            json={
+    def create_budget(
+        self,
+        amount: float,
+        category: str,
+        month: str,
+    ) -> dict:
+        return self._request(
+            "POST",
+            "/budgets",
+            expected_status=201,
+            json_body={
                 "amount": amount,
                 "category": category,
                 "month": month,
             },
         )
 
-    if response.status_code == 201:
-        return response.json()
+    def list_budgets(
+        self,
+        month: str | None = None,
+        page: int = 1,
+        page_size: int = 10,
+    ) -> dict:
+        params: dict[str, str | int] = {
+            "page": page,
+            "page_size": page_size,
+        }
+        if month is not None:
+            params["month"] = month
 
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def list_budgets(
-    token: str,
-    month: str | None = None,
-    page: int = 1,
-    page_size: int = 10,
-) -> dict:
-    params: dict[str, str | int] = {
-        "page": page,
-        "page_size": page_size,
-    }
-    if month is not None:
-        params["month"] = month
-
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.get(
-            f"{BACKEND_URL}/budgets",
-            headers={"Authorization": f"Bearer {token}"},
+        return self._request(
+            "GET",
+            "/budgets",
+            expected_status=200,
             params=params,
         )
 
-    if response.status_code == 200:
-        return response.json()
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def update_budget(
-    token: str,
-    budget_id: int,
-    amount: float,
-    category: str,
-    month: str,
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.put(
-            f"{BACKEND_URL}/budgets/{budget_id}",
-            headers={"Authorization": f"Bearer {token}"},
-            json={
+    def update_budget(
+        self,
+        budget_id: int,
+        amount: float,
+        category: str,
+        month: str,
+    ) -> dict:
+        return self._request(
+            "PUT",
+            f"/budgets/{budget_id}",
+            expected_status=200,
+            json_body={
                 "amount": amount,
                 "category": category,
                 "month": month,
             },
         )
 
-    if response.status_code == 200:
-        return response.json()
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
-
-
-def delete_budget(
-    token: str,
-    budget_id: int,
-) -> dict:
-    with httpx.Client(trust_env=False, timeout=10.0) as client:
-        response = client.delete(
-            f"{BACKEND_URL}/budgets/{budget_id}",
-            headers={"Authorization": f"Bearer {token}"},
+    def delete_budget(self, budget_id: int) -> dict:
+        return self._request(
+            "DELETE",
+            f"/budgets/{budget_id}",
+            expected_status=204,
         )
-
-    if response.status_code == 204:
-        return {"deleted": True}
-
-    return {
-        "error": True,
-        "status_code": response.status_code,
-        "detail": response.text,
-    }
 
 
 def create_initial_messages() -> list:
@@ -621,6 +550,7 @@ def create_initial_messages() -> list:
 
 def ask_agent(token: str, messages: list, user_text: str) -> str:
     messages.append({"role": "user", "content": user_text})
+    api = BillAPIClient(token=token)
 
     for _ in range(5):
         response = llm_client.chat.completions.create(
@@ -646,25 +576,25 @@ def ask_agent(token: str, messages: list, user_text: str) -> str:
                 arguments = {}
 
             if tool_call.function.name == "create_transaction":
-                result = create_transaction(token=token, **arguments)
+                result = api.create_transaction(**arguments)
             elif tool_call.function.name == "list_transactions":
-                result = list_transactions(token=token, **arguments)
+                result = api.list_transactions(**arguments)
             elif tool_call.function.name == "update_transaction":
-                result = update_transaction(token=token, **arguments)
+                result = api.update_transaction(**arguments)
             elif tool_call.function.name == "delete_transaction":
-                result = delete_transaction(token=token, **arguments)
+                result = api.delete_transaction(**arguments)
             elif tool_call.function.name == "get_category_stats":
-                result = get_category_stats(token=token, **arguments)
+                result = api.get_category_stats(**arguments)
             elif tool_call.function.name == "get_month_stats":
-                result = get_month_stats(token=token, **arguments)
+                result = api.get_month_stats(**arguments)
             elif tool_call.function.name == "create_budget":
-                result = create_budget(token=token, **arguments)
+                result = api.create_budget(**arguments)
             elif tool_call.function.name == "list_budgets":
-                result = list_budgets(token=token, **arguments)
+                result = api.list_budgets(**arguments)
             elif tool_call.function.name == "update_budget":
-                result = update_budget(token=token, **arguments)
+                result = api.update_budget(**arguments)
             elif tool_call.function.name == "delete_budget":
-                result = delete_budget(token=token, **arguments)
+                result = api.delete_budget(**arguments)
             elif tool_call.function.name == "search_finance_knowledge":
                 result = search_finance_knowledge(**arguments)
             else:
