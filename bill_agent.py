@@ -561,9 +561,9 @@ def ask_agent(token: str, messages: list, user_text: str) -> str:
         assistant_message = response.choices[0].message
 
         if not assistant_message.tool_calls:
+            if not assistant_message.content or not assistant_message.content.strip():
+                return "模型本次未返回有效内容，请稍后重试或换一种方式描述你的需求。"
             messages.append(assistant_message)
-            if assistant_message.content is None:
-                return ""
             return assistant_message.content
 
         messages.append(assistant_message)

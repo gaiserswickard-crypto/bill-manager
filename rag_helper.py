@@ -3,8 +3,9 @@ import math
 import re
 from pathlib import Path
 
-
-DEFAULT_KNOWLEDGE_PATH = Path(__file__).resolve().parent / "knowledge" / "finance_guide.md"
+DEFAULT_KNOWLEDGE_PATH = (
+    Path(__file__).resolve().parent / "knowledge" / "finance_guide.md"
+)
 
 
 @dataclass
@@ -117,7 +118,7 @@ class KnowledgeBase:
                     continue
 
                 # 越稀有的词（只在少数片段出现）权重越高
-                idf = math.log((total_chunks + 1) / (df + 1)) + 1.0
+                idf = math.log(total_chunks / df) + 1.0
 
                 if token in chunk.title_tokens:
                     score += 2.0 * idf
